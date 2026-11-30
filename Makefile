@@ -12,11 +12,11 @@ build:
 
 .PHONY: build.linux
 build.linux:
-	@env GOOS=linux go build -buildvcs=false -o jump
+	@env GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -o jump
 
 .PHONY: build.linux.arm
 build.linux.arm:
-	@env GOOS=linux GOARCH=arm64 go build -o jump
+	@env GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -buildvcs=false -o jump
 
 .PHONY: build.arm
 build.arm:
@@ -24,15 +24,15 @@ build.arm:
 
 .PHONY: build.windows
 build.windows:
-	@env GOOS=windows GOARCH=amd64 go build -o jump.exe
+	@env GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -o jump.exe
 
 .PHONY: build.osx
 build.osx:
-	@env GOOS=darwin GOARCH=amd64 go build -o jump
+	@env GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -o jump
 
 .PHONY: build.osx.arm
 build.osx.arm:
-	@env GOOS=darwin GOARCH=arm64 go build -o jump
+	@env GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -buildvcs=false -o jump
 
 .PHONY: test
 test:
@@ -47,7 +47,12 @@ clean:
 	@rm -f jump*
 
 .PHONY: pkg
-pkg: pkg.deb pkg.rpm pkg.linux pkg.linux.arm pkg.windows pkg.osx pkg.osx.arm
+pkg: pkg.deb pkg.rpm pkg.linux pkg.deb.arm pkg.rpm.arm pkg.linux.arm pkg.windows pkg.osx pkg.osx.arm
+	@$(MAKE) --no-print-directory verify
+
+.PHONY: verify
+verify:
+	@./support/verify.sh $(VERSION)
 
 .PHONY: pkg.deb
 pkg.deb: man build.linux
