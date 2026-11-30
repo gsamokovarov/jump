@@ -1,4 +1,7 @@
-jump*
+/jump
+/jump.exe
+/dist/
+/man/*.html
 
 **/testdata/.tmp*
 

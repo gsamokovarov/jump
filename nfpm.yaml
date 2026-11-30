@@ -17,7 +17,7 @@ homepage: https://github.com/gsamokovarov/jump
 license: MIT
 
 contents:
-  - src: ./jump
+  - src: ./dist/jump
     dst: /usr/bin/jump
   - src: ./man/jump.1
     dst: /usr/share/man/man1/jump.1

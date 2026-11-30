@@ -5,6 +5,7 @@ AUTHOR = "Genadi Samokovarov"
 LICENSE = MIT
 
 VERSION = 0.69.0
+DIST = dist
 
 .PHONY: build
 build:
@@ -12,11 +13,11 @@ build:
 
 .PHONY: build.linux
 build.linux:
-	@env GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -o jump
+	@env GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -o $(DIST)/jump
 
 .PHONY: build.linux.arm
 build.linux.arm:
-	@env GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -buildvcs=false -o jump
+	@env GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -buildvcs=false -o $(DIST)/jump
 
 .PHONY: build.arm
 build.arm:
@@ -24,15 +25,15 @@ build.arm:
 
 .PHONY: build.windows
 build.windows:
-	@env GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -o jump.exe
+	@env GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -o $(DIST)/jump.exe
 
 .PHONY: build.osx
 build.osx:
-	@env GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -o jump
+	@env GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -o $(DIST)/jump
 
 .PHONY: build.osx.arm
 build.osx.arm:
-	@env GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -buildvcs=false -o jump
+	@env GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -buildvcs=false -o $(DIST)/jump
 
 .PHONY: test
 test:
@@ -44,51 +45,53 @@ lint:
 
 .PHONY: clean
 clean:
-	@rm -f jump*
+	@rm -rf jump jump.exe $(DIST)
 
 .PHONY: pkg
-pkg: pkg.deb pkg.rpm pkg.linux pkg.deb.arm pkg.rpm.arm pkg.linux.arm pkg.windows pkg.osx pkg.osx.arm
+pkg:
+	@rm -rf $(DIST)
+	@$(MAKE) --no-print-directory pkg.deb pkg.rpm pkg.linux pkg.deb.arm pkg.rpm.arm pkg.linux.arm pkg.windows pkg.osx pkg.osx.arm
 	@$(MAKE) --no-print-directory verify
 
 .PHONY: verify
 verify:
-	@./support/verify.sh $(VERSION)
+	@cd $(DIST) && ../support/verify.sh $(VERSION)
 
 .PHONY: pkg.deb
 pkg.deb: man build.linux
-	@env VERSION=$(VERSION) ARCH=amd64 nfpm package --config nfpm.yaml --packager deb --target .
+	@env VERSION=$(VERSION) ARCH=amd64 nfpm package --config nfpm.yaml --packager deb --target $(DIST)/
 
 .PHONY: pkg.deb.arm
 pkg.deb.arm: man build.linux.arm
-	@env VERSION=$(VERSION) ARCH=arm64 nfpm package --config nfpm.yaml --packager deb --target .
+	@env VERSION=$(VERSION) ARCH=arm64 nfpm package --config nfpm.yaml --packager deb --target $(DIST)/
 
 .PHONY: pkg.rpm
 pkg.rpm: man build.linux
-	@env VERSION=$(VERSION) ARCH=amd64 nfpm package --config nfpm.yaml --packager rpm --target .
+	@env VERSION=$(VERSION) ARCH=amd64 nfpm package --config nfpm.yaml --packager rpm --target $(DIST)/
 
 .PHONY: pkg.rpm.arm
 pkg.rpm.arm: man build.linux.arm
-	@env VERSION=$(VERSION) ARCH=arm64 nfpm package --config nfpm.yaml --packager rpm --target .
+	@env VERSION=$(VERSION) ARCH=arm64 nfpm package --config nfpm.yaml --packager rpm --target $(DIST)/
 
 .PHONY: pkg.linux
 pkg.linux: build.linux
-	@mv jump jump_linux_amd64_binary
+	@mv $(DIST)/jump $(DIST)/jump_linux_amd64_binary
 
 .PHONY: pkg.linux.arm
 pkg.linux.arm: man build.linux.arm
-	@mv jump jump_linux_arm_binary
+	@mv $(DIST)/jump $(DIST)/jump_linux_arm_binary
 
 .PHONY: pkg.windows
 pkg.windows: man build.windows
-	@mv jump.exe jump_windows_amd64_binary.exe
+	@mv $(DIST)/jump.exe $(DIST)/jump_windows_amd64_binary.exe
 
 .PHONY: pkg.osx
 pkg.osx: build.osx
-	@mv jump jump_osx
+	@mv $(DIST)/jump $(DIST)/jump_osx
 
 .PHONY: pkg.osx.arm
 pkg.osx.arm: build.osx.arm
-	@mv jump jump_osx_arm64
+	@mv $(DIST)/jump $(DIST)/jump_osx_arm64
 
 .PHONY: man
 man: ronn
