@@ -6,7 +6,7 @@
 
 **Jump** integrates with your shell and learns where you go. It tracks the directories you visit and lets you jump to the right one with just a few fuzzy-typed characters.
 
-![Demo](./support/assets/demo.svg)
+![Demo](./support/assets/demo.gif)
 
 ---
 
