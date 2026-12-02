@@ -1,18 +1,32 @@
-<p align="right">
-  <a href="https://github.com/gsamokovarov/jump/releases">[releases]</a>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./support/assets/logo-dark.png">
+    <img src="./support/assets/logo-light.png" alt="Jump" height="96">
+  </picture>
 </p>
 
-# Jump
+<h1 align="center">Jump</h1>
 
-**Jump** integrates with your shell and learns where you go. It tracks the directories you visit and lets you jump to the right one with just a few fuzzy-typed characters.
+<p align="center">
+  Jump integrates with your shell and learns where you go.<br>
+  Type a few letters and land in the right directory.
+</p>
 
-![Demo](./support/assets/demo.gif)
+<p align="center">
+  <a href="https://github.com/gsamokovarov/jump/releases/latest"><img src="https://img.shields.io/github/v/release/gsamokovarov/jump?color=e6b450&label=release" alt="Latest release"></a>
+  <a href="./LICENSE.txt"><img src="https://img.shields.io/github/license/gsamokovarov/jump?color=e6b450" alt="MIT License"></a>
+</p>
 
----
+<p align="center">
+  <a href="#installation">Installation</a> ·
+  <a href="#shell-integration">Shell integration</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="https://github.com/gsamokovarov/jump/releases">Releases</a>
+</p>
 
-# Installation
+![Jump demo](./support/assets/demo.gif)
 
-Packages are available on the following platforms:
+## Installation
 
 | Platform | Command |
 | --- | --- |
@@ -27,8 +41,8 @@ Packages are available on the following platforms:
 | Distribution | Command |
 | --- | --- |
 | Arch | `sudo yay -S jump` |
-| Ubuntu / Debian | `wget https://github.com/gsamokovarov/jump/releases/download/v0.67.0/jump_0.67.0_amd64.deb && sudo dpkg -i jump_0.67.0_amd64.deb` |
-| Fedora | `wget https://github.com/gsamokovarov/jump/releases/download/v0.67.0/jump-0.67.0-1.x86_64.rpm && sudo rpm -i jump-0.67.0-1.x86_64.rpm` |
+| Ubuntu / Debian | `wget https://github.com/gsamokovarov/jump/releases/download/v0.69.0/jump_0.69.0_amd64.deb && sudo dpkg -i jump_0.69.0_amd64.deb` |
+| Fedora | `wget https://github.com/gsamokovarov/jump/releases/download/v0.69.0/jump-0.69.0-1.x86_64.rpm && sudo rpm -i jump-0.69.0-1.x86_64.rpm` |
 | Void | `xbps-install -S jump` |
 
 </details>
@@ -39,33 +53,32 @@ Or install the latest release for the current user into `~/.local/bin`:
 curl -fsSL https://raw.githubusercontent.com/gsamokovarov/jump/main/install.sh | bash
 ```
 
----
+## Shell integration
 
-# Shell Integration
+Jump is used through its helper function, `j` by default. Add the line for
+your shell to its config:
 
-Jump is used through its helper function – `j` by default. Add it to your shell:
-
-**bash / zsh**
+**bash / zsh** in `~/.bashrc` or `~/.zshrc`
 
 ```bash
 eval "$(jump shell)"
 ```
 
-**fish**
+**fish** in `~/.config/fish/config.fish`
 
-```
+```fish
 jump shell fish | source
 ```
 
-**PowerShell**
+**PowerShell** in your `$PROFILE`
 
-```
+```powershell
 Invoke-Expression (&jump shell pwsh | Out-String)
 ```
 
 **Nushell**
 
-```
+```nu
 jump shell nushell | save --append $nu.config-path
 ```
 
@@ -75,18 +88,20 @@ jump shell nushell | save --append $nu.config-path
 murex-package install https://github.com/lmorg/murex-module-jump.git
 ```
 
-Jump begins tracking directories automatically once integrated.
+That's it. Jump starts learning as soon as you `cd` around.
 
-## Custom binding
+### Custom binding
 
-The letter `j` is the default binding for Jump. But if that's not your jam, you can customize it to your liking.
+The letter `j` is the default binding. If that's not your jam, bind it to
+anything you like:
 
 ```bash
 eval "$(jump shell --bind=z)"
 eval "$(jump shell --bind=goto)"
 ```
 
-Or bind it directly to `cd`:
+The new kids bind their jumpers straight to `cd`. Madness, I tell you. Jump
+can do it too:
 
 ```bash
 eval "$(jump shell --bind=cd)"
@@ -94,43 +109,40 @@ eval "$(jump shell --bind=cd)"
 
 Typing `cd project` now performs a fuzzy jump.
 
----
+## Usage
 
-# Usage
-
-## Summary (Quick Examples)
+The `j` helper takes search terms and nothing else. Here is the whole of it:
 
 ```bash
-j wc               # Fuzzy Jump
-j web-console      # Exact Match
-j dev/soc/web      # Deep Jump
-j ch site          # Multi-Part Match
-j app/             # Relative Jump
-j .                # Repo Root
-j . cable          # Based Mode
+j wc               # Fuzzy jump
+j web-console      # Exact match
+j ch site          # Deep jump
+j dev/soc/web      # Deep jump, with slashes
+j .                # Repo root
+j . cable          # Based mode
+j app/             # Relative jump
 j -                # cd -
 j ..               # cd ..
 j ../..            # cd ../..
-j                  # Reverse Jump
-j Dev              # Case-Sensitive
+j                  # Reverse jump
+j Dev              # Case-sensitive jump
 ```
 
-That was a quick overview of how `j` behaves. The sections below explain each feature with landing paths.
+The sections below explain each one with the directories it lands in.
 
----
+### Fuzzy jump
 
-## Regular jump
+Jump fuzzy matches the name of the directory. Two to five characters are
+usually enough. Type the full name and Jump prefers the exact match.
 
 ```bash
 j wc               # -> /Users/genadi/Development/rails/web-console
 j console          # -> /Users/genadi/Development/rails/web-console
 j b-c              # -> /Users/genadi/Development/rails/web-console
-j web-console      # -> /Users/genadi/Development/rails/web-console   (exact)
+j web-console      # -> /Users/genadi/Development/rails/web-console
 ```
 
----
-
-## Deep jump
+### Deep jump
 
 ```bash
 j ch site          # -> /Users/genadi/Development/chaos/website
@@ -141,9 +153,10 @@ Spaces and slashes work interchangeably. Each part is matched against one
 path component, starting from the end: the last part against the directory
 name, the one before it against its parent and so on.
 
----
+### Based mode
 
-## Based Mode
+For the one of you running a monorepo. Start a term with `.` and Jump
+searches only under the current base directory:
 
 ```bash
 j . cable          # -> /Users/genadi/Development/rails/rails/actioncable
@@ -151,21 +164,18 @@ j . actionview/app # -> /Users/genadi/Development/rails/rails/actionview/app
 j .                # -> /Users/genadi/Development/rails/rails
 ```
 
-Useful for monorepos with many repeated directory names.
+The base directory is the first one of:
 
-Based mode determines the base directory using this priority:
+1. The `$JUMP_BASED_PATH` environment variable.
+2. The root of the current git repository.
+3. The current directory.
 
-1. `$JUMP_BASED_PATH` environment variable
-2. Git repository root (detected via `git rev-parse --show-toplevel`)
-3. Current directory (fallback when no git repo is detected)
+So `j .` works even outside git repositories.
 
-This means `j .` works even outside git repositories, simply using the current directory as the base.
+### Relative jump
 
----
-
-## Relative Jump
-
-If your input contains or ends with a slash, Jump checks for a relative directory.
+If your term contains or ends with a slash, Jump first checks for a directory
+relative to where you are:
 
 ```bash
 # In /Users/genadi/Development/rails/rails
@@ -173,7 +183,7 @@ j actioncable/     # -> ./actioncable
 j actionpack/app   # -> ./actionpack/app
 ```
 
-Jump also mirrors familiar shell movements:
+The familiar shell movements work too:
 
 ```bash
 j -                # -> previous directory
@@ -183,32 +193,34 @@ j ../..            # -> grandparent directory
 
 If the relative path does not exist, Jump falls back to fuzzy search.
 
----
+### Reverse jump
 
-## Reverse jump
+Landed in the wrong place? `j` without a term takes you to the next best
+match. Jump remembers the correction and ranks that directory higher.
 
 ```bash
 j web              # -> /Users/genadi/Development/society/website
 j                  # -> /Users/genadi/Development/chaos/website
 ```
 
----
+### Case-sensitive jump
 
-## Case-sensitive jump
+A capital letter in the term makes the search case-sensitive:
 
 ```bash
 j Dev              # -> /Users/genadi/Development
 ```
 
----
+### Pins
 
-## Pins
+Pins are the last resort, for when Jump can't read your mind. Pin the current
+directory to a term and Jump always takes you there:
 
 ```bash
-cd /Users/genadi/development/rails
+cd /Users/genadi/Development/rails
 jump pin r
 
-j r                # -> /Users/genadi/development/rails
+j r                # -> /Users/genadi/Development/rails
 ```
 
 List and remove pins:
@@ -218,21 +230,19 @@ jump pins
 jump unpin r
 ```
 
----
-
-## Database Tools
+### Database tools
 
 ```bash
-jump clean         # remove stale entries
-jump forget        # forget current directory
-jump top           # ranked directories
-jump top --score   # ranked directories with numeric scores
-jump top dev       # fuzzy filtered list
+jump clean         # remove the directories that no longer exist
+jump forget        # forget the current directory
+jump top           # list the directories by score
+jump top --score   # list the directories with their scores
+jump top dev       # list the directories that match a term
 ```
 
----
+### Importing from autojump, z or zoxide
 
-## Importing from `autojump`, `z` or `zoxide`
+Coming from another jumper? Jump ship:
 
 ```bash
 jump import
@@ -243,8 +253,10 @@ jump import zoxide
 
 Imports merge into your existing database without overwriting scores.
 
----
-
-# Why Jump?
+## Why Jump?
 
 Cause it's good!
+
+## License
+
+Jump is released under the [MIT License](./LICENSE.txt).
