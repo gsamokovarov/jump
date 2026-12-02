@@ -36,8 +36,14 @@ func cdCmd(args cli.Args, conf config.Config) error {
 	settings := conf.ReadSettings()
 
 	var term, baseDir string
-	if filepath.IsAbs(args.First()) && dirIsAccessible(args.First()) && len(args) > 1 {
-		baseDir = args.First()
+	if filepath.IsAbs(args.First()) && dirIsAccessible(args.First()) {
+		baseDir = cwdAncestor(args.First())
+
+		if len(args) == 1 {
+			cli.Outf("%s\n", baseDir)
+			return nil
+		}
+
 		term = termFromArgs(args.Rest(), settings)
 	} else {
 		term = termFromArgs(args, settings)
@@ -70,7 +76,7 @@ func cdEntry(term, baseDir string, settings config.Settings, conf config.Config)
 		if dir, found := conf.FindPin(term); found {
 			// Except if we land on the current directory again. Then
 			// ignore the term.
-			if !fwdPathIsCwd(dir) {
+			if !sameDir(dir, ".") {
 				return dir, nil
 			}
 		}
@@ -112,7 +118,7 @@ func cdEntry(term, baseDir string, settings config.Settings, conf config.Config)
 
 		// Jump to the next entry, if the jump is going to land on the
 		// current directory.
-		if !fwdPathIsCwd(entry.Path) {
+		if !sameDir(entry.Path, ".") {
 			break
 		}
 	}
@@ -134,18 +140,41 @@ func cdEntry(term, baseDir string, settings config.Settings, conf config.Config)
 	return "", errNoEntries
 }
 
-func fwdPathIsCwd(path string) bool {
+// cwdAncestor returns path spelled the way the current directory is, when
+// path is the current directory or one of its ancestors. Git resolves the
+// symlinks in the base directory, while the entries are kept as the shell
+// spelled them.
+func cwdAncestor(path string) string {
 	cwd, err := os.Getwd()
 	if err != nil {
-		return false
+		return path
 	}
 
-	fwdPath, err := filepath.EvalSymlinks(path)
+	for dir := cwd; ; dir = filepath.Dir(dir) {
+		if sameDir(dir, path) {
+			return dir
+		}
+
+		if filepath.Dir(dir) == dir {
+			return path
+		}
+	}
+}
+
+// sameDir reports whether both paths lead to the same existing directory, even
+// if one of them goes through a symlink.
+func sameDir(a, b string) bool {
+	ai, err := os.Stat(a)
 	if err != nil {
 		return false
 	}
 
-	return fwdPath == cwd
+	bi, err := os.Stat(b)
+	if err != nil {
+		return false
+	}
+
+	return os.SameFile(ai, bi)
 }
 
 func dirIsAccessible(path string) bool {

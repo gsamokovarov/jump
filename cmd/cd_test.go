@@ -3,6 +3,7 @@ package cmd
 import (
 	"os"
 	p "path"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -243,56 +244,123 @@ func Test_cdCmd(t *testing.T) {
 	})
 }
 
-func Test_cdCmd_staleEntryInBasedMode(t *testing.T) {
-	baseDir := p.Join(td, "client")
-	stale := p.Join(baseDir, "gone")
-	other := p.Join(td, "web-console")
+func Test_cdCmd_staleEntry(t *testing.T) {
+	t.Run("keeps entries outside base directory", func(t *testing.T) {
+		baseDir := p.Join(td, "client")
+		stale := p.Join(baseDir, "gone")
+		other := p.Join(td, "web-console")
 
-	conf := &config.InMemory{
-		Entries: s.Entries{
-			entry(other, s.Score{Weight: 100, Age: s.Now}),
-			entry(stale, s.Score{Weight: 90, Age: s.Now}),
-		},
-	}
+		conf := &config.InMemory{
+			Entries: s.Entries{
+				entry(other, s.Score{Weight: 100, Age: s.Now}),
+				entry(stale, s.Score{Weight: 90, Age: s.Now}),
+			},
+		}
 
-	output := capture(&os.Stdout, func() {
-		assert.Nil(t, cdCmd(cli.Args{baseDir, "gone"}, conf))
+		output := capture(&os.Stdout, func() {
+			assert.Nil(t, cdCmd(cli.Args{baseDir, "gone"}, conf))
+		})
+
+		// The stale entry is removed, but the entries outside the base must stay.
+		assert.Equal(t, baseDir+"\n", output)
+		assert.Len(t, 1, conf.Entries)
+		assert.Equal(t, other, conf.Entries[0].Path)
 	})
 
-	// The stale entry is removed, but the entries outside the base must stay.
-	assert.Equal(t, baseDir+"\n", output)
-	assert.Len(t, 1, conf.Entries)
-	assert.Equal(t, other, conf.Entries[0].Path)
+	t.Run("keeps reverse jumping on track", func(t *testing.T) {
+		stale := p.Join(td, "web-gone")
+		console := p.Join(td, "web-console")
+		web := p.Join(td, "web")
+
+		conf := &config.InMemory{
+			Entries: s.Entries{
+				entry(stale, s.Score{Weight: 300, Age: s.Now}),
+				entry(console, s.Score{Weight: 200, Age: s.Now}),
+				entry(web, s.Score{Weight: 100, Age: s.Now}),
+			},
+		}
+
+		// The stale entry ranks first, gets removed and the next one is picked.
+		output := capture(&os.Stdout, func() {
+			assert.Nil(t, cdCmd(cli.Args{"web"}, conf))
+		})
+
+		assert.Equal(t, console+"\n", output)
+		assert.Len(t, 2, conf.Entries)
+
+		// A bare j continues from the entry after the one just picked. The shell
+		// remembers the search and counts the retries.
+		conf.Search = config.Search{Term: "web", Index: 1}
+
+		output = capture(&os.Stdout, func() {
+			assert.Nil(t, cdCmd(cli.Args{}, conf))
+		})
+
+		assert.Equal(t, web+"\n", output)
+	})
 }
 
-func Test_cdCmd_staleEntryKeepsReverseJumping(t *testing.T) {
-	stale := p.Join(td, "web-gone")
-	console := p.Join(td, "web-console")
-	web := p.Join(td, "web")
+func Test_cdCmd_behindSymlink(t *testing.T) {
+	t.Run("finds entry under base directory spelled by git", func(t *testing.T) {
+		real, link := symlinkedDirs(t, "repo", "repo/shell", "shop")
 
-	conf := &config.InMemory{
-		Entries: s.Entries{
-			entry(stale, s.Score{Weight: 300, Age: s.Now}),
-			entry(console, s.Score{Weight: 200, Age: s.Now}),
-			entry(web, s.Score{Weight: 100, Age: s.Now}),
-		},
+		conf := &config.InMemory{
+			Entries: s.Entries{
+				entry(filepath.Join(link, "shop"), s.Score{Weight: 200, Age: s.Now}),
+				entry(filepath.Join(link, "repo/shell"), s.Score{Weight: 100, Age: s.Now}),
+			},
+		}
+
+		output := capture(&os.Stdout, func() {
+			assert.Nil(t, cdCmd(cli.Args{filepath.Join(real, "repo"), "sh"}, conf))
+		})
+
+		assert.Equal(t, filepath.Join(link, "repo/shell")+"\n", output)
+	})
+
+	t.Run("returns base directory spelled like the current directory", func(t *testing.T) {
+		real, link := symlinkedDirs(t, "repo/shell", "repo/shell")
+
+		output := capture(&os.Stdout, func() {
+			assert.Nil(t, cdCmd(cli.Args{filepath.Join(real, "repo")}, &config.InMemory{}))
+		})
+
+		assert.Equal(t, filepath.Join(link, "repo")+"\n", output)
+	})
+
+	t.Run("skips the current directory", func(t *testing.T) {
+		_, link := symlinkedDirs(t, "repo", "repo", "report")
+
+		conf := &config.InMemory{
+			Entries: s.Entries{
+				entry(filepath.Join(link, "repo"), s.Score{Weight: 200, Age: s.Now}),
+				entry(filepath.Join(link, "report"), s.Score{Weight: 100, Age: s.Now}),
+			},
+		}
+
+		output := capture(&os.Stdout, func() {
+			assert.Nil(t, cdCmd(cli.Args{"rep"}, conf))
+		})
+
+		assert.Equal(t, filepath.Join(link, "report")+"\n", output)
+	})
+}
+
+// symlinkedDirs creates dirs in a temporary directory and changes into cwd
+// through a symlink to it. It returns the real and the symlinked spelling.
+func symlinkedDirs(t *testing.T, cwd string, dirs ...string) (real, link string) {
+	real, err := filepath.EvalSymlinks(t.TempDir())
+	assert.Nil(t, err)
+
+	for _, dir := range dirs {
+		assert.Nil(t, os.MkdirAll(filepath.Join(real, "data", dir), 0o755))
 	}
 
-	// The stale entry ranks first, gets removed and the next one is picked.
-	output := capture(&os.Stdout, func() {
-		assert.Nil(t, cdCmd(cli.Args{"web"}, conf))
-	})
+	link = filepath.Join(real, "link")
+	assert.Nil(t, os.Symlink(filepath.Join(real, "data"), link))
 
-	assert.Equal(t, console+"\n", output)
-	assert.Len(t, 2, conf.Entries)
+	t.Chdir(filepath.Join(link, cwd))
+	t.Setenv("PWD", filepath.Join(link, cwd))
 
-	// A bare j continues from the entry after the one just picked. The shell
-	// remembers the search and counts the retries.
-	conf.Search = config.Search{Term: "web", Index: 1}
-
-	output = capture(&os.Stdout, func() {
-		assert.Nil(t, cdCmd(cli.Args{}, conf))
-	})
-
-	assert.Equal(t, web+"\n", output)
+	return filepath.Join(real, "data"), link
 }
