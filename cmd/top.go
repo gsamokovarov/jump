@@ -15,9 +15,9 @@ func topCmd(args cli.Args, conf config.Config) error {
 	showScore := args.Has("--score")
 	args = args.Without("--score")
 
-	// Without a term, the entries are ranked by their score alone.
+	// Without a term, every entry is listed and ranked by its score alone.
 	term := termFromArgs(args, conf.ReadSettings())
-	for _, entry := range entries.Ranked(term) {
+	for _, entry := range entries.Matching(term).Ranked(term) {
 		topCmdShowEntry(entry, showScore)
 	}
 

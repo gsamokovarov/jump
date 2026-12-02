@@ -78,11 +78,49 @@ func Test_topCmd(t *testing.T) {
 		})
 
 		lines := strings.Split(output, "\n")
-		assert.Len(t, 3, lines)
+		assert.Len(t, 2, lines)
 
 		assert.Equal(t, neu, lines[0])
+		assert.Equal(t, "", lines[1])
+	})
+
+	t.Run("jump top web", func(t *testing.T) {
+		wc := p.Join(td, "web-console")
+		web := p.Join(td, "client/website")
+		neu := p.Join(td, "neuvents")
+
+		conf := &config.InMemory{
+			Entries: s.Entries{
+				entry(neu, s.Score{Weight: 100, Age: s.Now}),
+				entry(web, s.Score{Weight: 90, Age: s.Now}),
+				entry(wc, s.Score{Weight: 80, Age: s.Now}),
+			},
+		}
+
+		output := capture(&os.Stdout, func() {
+			assert.Nil(t, topCmd(cli.Args{"web"}, conf))
+		})
+
+		lines := strings.Split(output, "\n")
+		assert.Len(t, 3, lines)
+
+		assert.Equal(t, web, lines[0])
 		assert.Equal(t, wc, lines[1])
 		assert.Equal(t, "", lines[2])
+	})
+
+	t.Run("jump top with no match", func(t *testing.T) {
+		conf := &config.InMemory{
+			Entries: s.Entries{
+				entry(p.Join(td, "web-console"), s.Score{Weight: 100, Age: s.Now}),
+			},
+		}
+
+		output := capture(&os.Stdout, func() {
+			assert.Nil(t, topCmd(cli.Args{"xyz"}, conf))
+		})
+
+		assert.Equal(t, "", output)
 	})
 
 	t.Run("jump top neuv --score", func(t *testing.T) {
@@ -96,10 +134,9 @@ func Test_topCmd(t *testing.T) {
 		})
 
 		lines := strings.Split(output, "\n")
-		assert.Len(t, 3, lines)
+		assert.Len(t, 2, lines)
 
 		assert.Equal(t, f("%s %.2f", neu.Path, neu.CalculateScore()), lines[0])
-		assert.Equal(t, f("%s %.2f", wc.Path, wc.CalculateScore()), lines[1])
-		assert.Equal(t, "", lines[2])
+		assert.Equal(t, "", lines[1])
 	})
 }

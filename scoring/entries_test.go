@@ -139,3 +139,43 @@ func TestEntriesRanked(t *testing.T) {
 		assert.Equal(t, Entries{e1, e2}, entries)
 	})
 }
+
+func TestEntriesMatching(t *testing.T) {
+	t.Run("keeps the entries with every character of the term", func(t *testing.T) {
+		e1 := &Entry{"/Development/web-console", Score{100, Now}}
+		e2 := &Entry{"/Development/website", Score{200, Now}}
+		e3 := &Entry{"/Development/neuvents", Score{300, Now}}
+
+		assert.Equal(t, Entries{e1, e2}, Entries{e1, e2, e3}.Matching("web"))
+		assert.Equal(t, Entries{e1}, Entries{e1, e2, e3}.Matching("wc"))
+	})
+
+	t.Run("needs the characters in order", func(t *testing.T) {
+		e1 := &Entry{"/Development/web-console", Score{100, Now}}
+
+		assert.Len(t, 0, Entries{e1}.Matching("cw"))
+	})
+
+	t.Run("matches every part in its own component", func(t *testing.T) {
+		e1 := &Entry{"/Development/chaos/website", Score{100, Now}}
+		e2 := &Entry{"/Development/society/website", Score{200, Now}}
+
+		assert.Equal(t, Entries{e1}, Entries{e1, e2}.Matching("ch/web"))
+		assert.Len(t, 0, Entries{e1, e2}.Matching("web/ch"))
+	})
+
+	t.Run("is case-sensitive with a capital letter", func(t *testing.T) {
+		e1 := &Entry{"/Users/genadi/Development", Score{100, Now}}
+		e2 := &Entry{"/Users/genadi/dev-tools", Score{200, Now}}
+
+		assert.Equal(t, Entries{e1, e2}, Entries{e1, e2}.Matching("dev"))
+		assert.Equal(t, Entries{e1}, Entries{e1, e2}.Matching("Dev"))
+	})
+
+	t.Run("empty term matches every entry", func(t *testing.T) {
+		e1 := &Entry{"/Development/web-client", Score{100, Now}}
+		e2 := &Entry{"/Development/web-console", Score{200, Now}}
+
+		assert.Equal(t, Entries{e1, e2}, Entries{e1, e2}.Matching(""))
+	})
+}

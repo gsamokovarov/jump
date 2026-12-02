@@ -90,6 +90,27 @@ func (e Entries) Ranked(term string) Entries {
 	return ranked
 }
 
+// Matching returns the entries that contain every character of the term in
+// order. As in Ranked, each part of the term is looked for in its own path
+// component. An empty term matches every entry.
+func (e Entries) Matching(term string) Entries {
+	matcher := newMatcher(term)
+
+	var length uint64
+	for _, part := range matcher.parts {
+		length += uint64(len(part))
+	}
+
+	var matching Entries
+	for _, entry := range e {
+		if matcher.match(entry.Path) >= length {
+			matching = append(matching, entry)
+		}
+	}
+
+	return matching
+}
+
 // Sort orders the entries by their score, lightest first. The database is
 // kept in that order on disk.
 func (e Entries) Sort() {
